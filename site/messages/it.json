@@ -620,7 +620,7 @@
   },
   "footer": {
     "tagline": "L'ecosistema domotico che riunisce i tuoi dispositivi intelligenti.",
-    "by": "Solea è una soluzione sviluppata da FlowIT.",
+    "by": "Solea è una soluzione sviluppata da <flowit>FlowIT</flowit>.",
     "explore": "Esplora",
     "company": "Solea",
     "contact": "Contatti",
