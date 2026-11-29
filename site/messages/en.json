@@ -620,7 +620,7 @@
   },
   "footer": {
     "tagline": "The smart home ecosystem that brings your intelligent devices together.",
-    "by": "Solea is a solution developed by FlowIT.",
+    "by": "Solea is a solution developed by <flowit>FlowIT</flowit>.",
     "explore": "Explore",
     "company": "Solea",
     "contact": "Contact",

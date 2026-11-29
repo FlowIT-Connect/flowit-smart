@@ -15,7 +15,15 @@ export async function Footer() {
         <div>
           <Wordmark dark size={32} />
           <p className="mt-5 max-w-sm text-white/60">{t("tagline")}</p>
-          <p className="mt-3 text-sm text-white/40">{t("by")}</p>
+          <p className="mt-3 text-sm text-white/40">
+            {t.rich("by", {
+              flowit: (chunks) => (
+                <a href="https://flowit-dz.com/" className="font-semibold text-white/70 underline-offset-2 transition hover:text-amber hover:underline" dir="ltr">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
         </div>
         <div>
           <h3 className="text-sm font-bold uppercase tracking-widest text-white/40 rtl:tracking-normal">{t("explore")}</h3>
