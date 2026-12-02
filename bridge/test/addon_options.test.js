@@ -55,8 +55,8 @@ test('mode tuya_cloud : passerelle complète (Smart Life + TTLock) sur la box', 
   assert.equal(config.adapter, 'tuya_cloud');
   assert.equal(config.tuyaAccessId, 'tid');
   assert.equal(config.haToken, null, 'pas d\'import de toutes les entités HA dans ce mode');
-  // Seulement les télécommandes Broadlink de HA, avec leurs touches apprises.
-  assert.deepEqual([...config.haImport.platforms], ['broadlink']);
+  // Télécommandes Broadlink de HA (touches apprises) et appareils Zigbee de la clé USB (ZHA).
+  assert.deepEqual([...config.haImport.platforms], ['broadlink', 'zha']);
   assert.equal(config.haImport.wsUrl, 'ws://supervisor/core/websocket');
   assert.equal(config.haImport.token, 'tok');
   assert.equal(config.haConfigDir, '/homeassistant');

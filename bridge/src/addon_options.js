@@ -24,8 +24,9 @@ export const YEEDI_ENTRY = '/yeedi/src/index.js';
 export const HA_CONFIG_DIR = '/homeassistant';
 /** Télécommandes de clim de la bibliothèque, gardées par le module (dossier persistant). */
 export const IR_DATA_DIR = '/data/broadlink';
-/** Intégrations de HA reprises par défaut en mode tuya_cloud : télécommandes Broadlink. */
-export const DEFAULT_HA_INTEGRATIONS = 'broadlink';
+/** Intégrations de HA reprises par défaut en mode tuya_cloud : télécommandes Broadlink et
+ * appareils Zigbee d'une clé USB branchée sur la box (intégration ZHA). */
+export const DEFAULT_HA_INTEGRATIONS = 'broadlink,zha';
 const YEEDI_PORT = 8790;
 
 const text = (v) => (v == null ? '' : String(v).trim());

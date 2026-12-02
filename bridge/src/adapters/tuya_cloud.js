@@ -39,8 +39,11 @@ export class TuyaCloudAdapter extends EventEmitter {
   /**
    * @param {{client:import('./tuya_api.js').TuyaClient, pollMs?:number, confirmPollMs?:number, inventoryEveryMs?:number}} opts
    */
-  constructor({ client, pollMs = 30_000, confirmPollMs = 1_000, inventoryEveryMs = 30 * 60_000, subScanEveryMs = 2 * 60_000, imageBase = null }) {
+  constructor({ client, pollMs = 30_000, confirmPollMs = 1_000, inventoryEveryMs = 30 * 60_000, subScanEveryMs = 2 * 60_000, retryMs = 5 * 60_000, imageBase = null }) {
     super();
+    this.retryMs = retryMs; // cloud Tuya refusé (abonnement expiré…) : nouvel essai espacé
+    this.lastError = null;
+    this.lastAttempt = 0;
     this.client = client;
     this.imageBase = imageBase;
     this.pollMs = pollMs;
@@ -60,10 +63,27 @@ export class TuyaCloudAdapter extends EventEmitter {
     this.polling = false;
   }
 
+  /**
+   * Un refus du cloud Tuya (abonnement « IoT Core » expiré, clés changées, Internet coupé)
+   * ne bloque plus la passerelle : Broadlink, robot, serrures et automatisations démarrent
+   * quand même, et Tuya est réessayé toutes les `retryMs` jusqu'à ce qu'il réponde.
+   */
   async start() {
-    await this.#refreshInventory(await this.#listAll(true));
-    this.#setConnected(true);
+    this.lastAttempt = Date.now();
+    try {
+      await this.#refreshInventory(await this.#listAll(true));
+      this.lastError = null;
+      this.#setConnected(true);
+    } catch (e) {
+      this.lastError = e.message;
+      log.error('tuya.start_failed', { error: e.message, retry_seconds: Math.round(this.retryMs / 1000) });
+    }
     this.timer = setInterval(() => this.#poll(), this.pollMs);
+  }
+
+  /** Problème en cours côté Tuya (affiché dans Solea), ou null. */
+  problem() {
+    return this.lastError;
   }
 
   stop() {
@@ -162,9 +182,14 @@ export class TuyaCloudAdapter extends EventEmitter {
 
   async #poll(forceSubScan = false) {
     if (this.polling) return;
+    // Cloud en refus : on ne le sollicite pas toutes les 30 s (sauf relecture demandée).
+    if (this.lastError && !forceSubScan && Date.now() - this.lastAttempt < this.retryMs) return;
     this.polling = true;
+    this.lastAttempt = Date.now();
     try {
       const list = await this.#listAll(forceSubScan);
+      if (this.lastError) log.info('tuya.recovered', { previous_error: this.lastError });
+      this.lastError = null;
       this.#setConnected(true);
       // Tous les appareils vus au dernier inventaire, ignorés compris (passerelle, télécommande
       // IR…) : sinon chaque interrogation refait l'inventaire et les changements d'état ne
@@ -179,6 +204,7 @@ export class TuyaCloudAdapter extends EventEmitter {
       for (const dev of list) this.#applyStatus(dev.id, statusMap(dev.status), dev.online !== false);
     } catch (e) {
       log.error('tuya.poll_failed', { error: e.message });
+      this.lastError = e.message;
       this.#setConnected(false);
     } finally {
       this.polling = false;

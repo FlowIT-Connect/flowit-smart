@@ -135,7 +135,7 @@ describe('Passerelle avec Tuya Cloud (sans box)', () => {
     cloud = new FakeTuyaCloud();
     store = new MemoryStore();
     const client = new TuyaClient({ accessId: ACCESS_ID, accessSecret: ACCESS_SECRET, baseUrl: 'https://openapi.tuyaeu.com', fetchImpl: cloud.fetch });
-    adapter = new TuyaCloudAdapter({ client, pollMs: 50, confirmPollMs: 20 });
+    adapter = new TuyaCloudAdapter({ client, pollMs: 50, confirmPollMs: 20, retryMs: 100 });
     bridge = new Bridge({
       store,
       adapter,
@@ -270,6 +270,41 @@ test('ajout depuis l\'application : relecture immédiate sans attendre l\'interr
     cloud.devices.set('plug4', { ...structuredClone(demo('plug1')), id: 'plug4', name: 'Prise bureau' });
     assert.ok(await until(() => req.status === 'done', 1500), `statut ${req.status}`);
     assert.equal(store.devices.get(req.device_id).name, 'Prise bureau');
+  } finally {
+    await bridge.stop();
+  }
+});
+
+test('abonnement « IoT Core » expiré : la passerelle démarre quand même et réessaie Tuya', async () => {
+  const cloud = new FakeTuyaCloud();
+  const store = new MemoryStore();
+  let expired = true;
+  const fetchImpl = async (url, init) => {
+    if (expired && new URL(url).pathname !== '/v1.0/token') {
+      return { ok: true, status: 200, json: async () => ({ success: false, code: 28841004, msg: 'No permissions. Your subscription to cloud development plan has expired.' }) };
+    }
+    return cloud.fetch(url, init);
+  };
+  const client = new TuyaClient({ accessId: ACCESS_ID, accessSecret: ACCESS_SECRET, baseUrl: 'https://openapi.tuyaeu.com', fetchImpl });
+  const bridge = new Bridge({
+    store,
+    adapter: new TuyaCloudAdapter({ client, pollMs: 20, confirmPollMs: 20, retryMs: 150 }),
+    config: { integrationId: 'integ-1', commandTimeoutMs: 400, pendingMaxAgeMs: 30_000, pollIntervalMs: 30, automationRefreshMs: 60_000, runAutomations: false },
+  });
+  await bridge.start(); // ne lève plus : le reste de la passerelle (Broadlink, robot…) tourne
+  try {
+    const integ = store.integrations.get('integ-1');
+    assert.equal(integ.status, 'error');
+    assert.match(integ.last_error, /IoT Core/);
+    assert.equal(store.devices.size, 0);
+    // Cloud sollicité au plus une fois par période d'attente, pas à chaque interrogation.
+    const before = cloud.calls.length;
+    await sleep(100);
+    assert.equal(cloud.calls.length, before);
+    expired = false; // abonnement prolongé sur platform.tuya.com
+    assert.ok(await until(() => store.devices.size === 8, 2000), `${store.devices.size} appareils`);
+    assert.ok(await until(() => store.integrations.get('integ-1').status === 'connected'));
+    assert.equal(store.integrations.get('integ-1').last_error, null);
   } finally {
     await bridge.stop();
   }
