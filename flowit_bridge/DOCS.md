@@ -25,6 +25,16 @@ Solea (fiche du Broadlink > Apprendre une touche). Clim : « Choisir la marque d
 (bibliothèque de 395 télécommandes, modes et vitesses sans apprentissage, codes gardés dans
 /data/broadlink). Guide : docs/BROADLINK.md.
 
+**Clé USB Zigbee branchée sur la box** : ajoutez-la dans Home Assistant avec l'intégration
+« Zigbee Home Automation » (ZHA), puis appairez vos appareils dans HA. Le module les reprend
+tout seul dans Solea (option « Appareils de Home Assistant à reprendre » : `broadlink,zha`
+par défaut ; si vous l'aviez remplie, ajoutez `,zha`).
+
+**Abonnement Tuya « IoT Core » expiré** (Journal : `tuya.start_failed … IoT Core`) : le
+module continue de tourner pour le reste (Broadlink, Zigbee, robot, serrures) et réessaie
+Tuya toutes les 5 minutes. Prolongez l'essai gratuit sur platform.tuya.com (Cloud > Cloud
+Services > IoT Core > Extend Trial Period) : les appareils Smart Life reviennent seuls.
+
 ## Mode `home_assistant` : les appareils de ce Home Assistant dans Solea
 
 1. **Clé secrète Supabase** : supabase.com > projet > Project Settings > API Keys >

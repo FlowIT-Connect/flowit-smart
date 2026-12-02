@@ -100,7 +100,9 @@ export class Bridge {
     this.adapter.on('inventory', () => this.syncInventory().catch((e) => log.error('bridge.sync_failed', { error: e.message })));
     this.adapter.on('device', (externalId, snap) => this.onDeviceState(externalId, snap).catch((e) => log.error('bridge.state_failed', { error: e.message })));
     this.adapter.on('connection', (ok) =>
-      this.store.setIntegrationStatus(this.config.integrationId, ok ? 'connected' : 'error', ok ? null : 'Moteur domotique injoignable').catch(() => {}),
+      this.store
+        .setIntegrationStatus(this.config.integrationId, ok ? 'connected' : 'error', ok ? null : (this.adapter.problem?.() ?? 'Moteur domotique injoignable'))
+        .catch(() => {}),
     );
 
     // Équipements vidéo (UDI) : le concentrateur a besoin du logement avant de démarrer.
@@ -115,7 +117,10 @@ export class Bridge {
     await this.syncInventory();
     // Commandes restées "sent" lors d'un arrêt brutal : résultat inconnu, on le dit (§5.4).
     await this.store.failInflight([...this.devices.keys()], 'Passerelle redémarrée pendant la commande');
-    if (this.enabled) await this.store.setIntegrationStatus(this.config.integrationId, 'connected', null);
+    if (this.enabled) {
+      const problem = this.adapter.problem?.() ?? null;
+      await this.store.setIntegrationStatus(this.config.integrationId, problem ? 'error' : 'connected', problem);
+    }
 
     this.unsubscribe = this.store.subscribeCommands(this.homeId, () => this.processQueue());
     const every = (ms, fn) => this.timers.push(setInterval(() => fn().catch((e) => log.error('bridge.timer_failed', { error: e.message })), ms));
@@ -246,7 +251,8 @@ export class Bridge {
     for (const [externalId, deviceId] of bindings) {
       if (!seen.has(externalId)) await this.store.updateDevice(deviceId, { availability: 'unavailable' });
     }
-    await this.store.setIntegrationStatus(this.config.integrationId, this.enabled ? 'connected' : 'disabled', null, now);
+    const problem = this.enabled ? (this.adapter.problem?.() ?? null) : null;
+    await this.store.setIntegrationStatus(this.config.integrationId, this.enabled ? (problem ? 'error' : 'connected') : 'disabled', problem, now);
     if (waiting !== this.waitingDevices) {
       if (waiting) log.warn('bridge.device_limit_reached', { waiting });
       try {

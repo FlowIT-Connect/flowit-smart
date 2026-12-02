@@ -27,7 +27,7 @@ configuration:
     description: Mode tuya_cloud, nécessite le module « Mosquitto broker » (aucun mot de passe à créer).
   ha_integrations:
     name: Appareils de Home Assistant à reprendre (mode tuya_cloud)
-    description: "Intégrations de HA dont les appareils vont aussi dans Solea. Vide = broadlink (télécommande infrarouge RM4 et son capteur)."
+    description: "Intégrations de HA dont les appareils vont aussi dans Solea. Non rempli = broadlink,zha (télécommande infrarouge RM4 et appareils Zigbee de la clé USB de la box)."
   tuya_access_id:
     name: Tuya Access ID
   tuya_access_secret:
