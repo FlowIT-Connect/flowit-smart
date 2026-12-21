@@ -8,6 +8,8 @@ Application domotique multimarque (cahier des charges v1.0 du 26/10/2026).
 | `bridge/` | FlowIT Bridge : passerelle Node.js qui relie Supabase à Home Assistant sur le réseau local, ou directement au cloud Tuya |
 | `supabase/` | Migrations SQL (schéma, RLS, fonctions) et tests |
 | `site/` | Site international Solea (vitrine, puis boutique et administration), Next.js, 6 langues : voir [site/README.md](site/README.md) |
+| `door_app/` | **Solea Door** : appli Flutter séparée de contrôle d'accès (ouverture Bluetooth, clés, badges, historique) |
+| `door_firmware/` | Firmware du lecteur de porte Solea Door (ESP32 + PN532, badges NTAG 424 DNA anti-copie) |
 | `docs/` | Architecture, installation, tests, limites, dépendances |
 | `screenshots/` | Captures de l'application en mode démo |
 

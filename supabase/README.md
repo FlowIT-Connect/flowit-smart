@@ -77,3 +77,19 @@ Anti-doublon par type et par appareil (10 min pour un mouvement, 1 h pour une te
 2. Synchronisation HA vers `devices` / `device_capabilities` / `state` (temps réel via Supabase Realtime).
 3. Auth : activer e-mail (et téléphone si besoin), limiter les tentatives, durée de session.
 4. Client Flutter : `supabase_flutter` avec la clé `anon` uniquement, jamais la `service_role`.
+
+## Solea Door (`20261221000000_solea_door.sql`)
+
+Contrôle d'accès FlowIT : lecteurs ESP32 en Bluetooth, badges NTAG 424 DNA, appli séparée `door_app/`.
+
+| Élément | Rôle |
+|---|---|
+| `door_doors` | Portes d'une maison (résidence), version de la liste, dernière synchronisation |
+| `door_secrets`, `door_home_secrets` | Clé de chaque porte et clé des badges de la maison : jamais lisibles par l'appli |
+| `door_access` | Clés virtuelles (une par personne et par porte), révocables, avec dates |
+| `door_cards` | Badges enrôlés, pour une porte ou toute la maison |
+| `door_events` | Historique signé par la porte, relayé par les téléphones |
+| `door_my_keys()` | Clés de l'utilisateur, valables 7 jours au plus |
+| `door_sync_payload()`, `door_upload_log()` | Messages signés échangés avec la porte via le téléphone |
+
+Protocole : `door_firmware/PROTOCOLE.md`. Tests : `tests/test_door.sql` et `door_firmware/hosttest/run.sh`.
